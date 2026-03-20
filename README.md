@@ -7,6 +7,7 @@ By integrating **Computer Vision** (YOLOv8 + SAM 2.1) with precise hardware cont
 - Sense its environment  
 - Interpret visual data  
 - Independently track and neutralize targets  
+- **Convert detected screen coordinates into servo control signals** (yaw + pitch) for dual-axis aiming
 
 —all without human intervention.
 
@@ -43,6 +44,7 @@ By integrating **Computer Vision** (YOLOv8 + SAM 2.1) with precise hardware cont
 - **Detection:** YOLOv8 (real-time object detection)  
 - **Segmentation:** SAM 2.1 (Segment Anything Model)  
 - **Safety Logic:** Integrated human-avoidance protocols (skips processing if `cls == 0`)  
+- **Servo Control:** Pixel offsets → angular conversion (yaw/pitch) with clamped 0–180° output  
 - **Language:** Python 3.11+
 
 ---
@@ -51,9 +53,29 @@ By integrating **Computer Vision** (YOLOv8 + SAM 2.1) with precise hardware cont
 ```plaintext
 nerf-bullseye-seg/
 ├── nerf_detector.py      # Core CV detection and tracking logic
-├── Instructions.md       # Hardware setup and calibration guide
-├── requirements.txt      # Python dependencies
-└── .gitignore            # Excludes heavy model weights (.pt files)
+├── servo_controller.py   # Pixel offsets → servo angles (yaw + pitch)
+├── pi_client.py         # Raspberry Pi client: motion detection, API calls, servo output
+├── nerf-api/            # Server API (YOLOv8 detection)
+│   ├── main.py          # Detection endpoint
+│   └── requirements.txt
+├── Instructions.md      # Hardware setup and calibration guide
+├── nerf-turrent-instructions.md
+└── .gitignore           # Excludes heavy model weights (.pt files)
+```
+
+### Servo Control Pipeline
+
+After detection returns target coordinates, the system:
+
+1. **Compute offset** — Target center vs. frame center (pixels)
+2. **Normalize** — Offset ÷ (frame_dim / 2) → range [-1, 1]
+3. **Map to angles** — Normalized value × MAX_YAW/MAX_PITCH (degrees)
+4. **Servo position** — Center (90°) + angle, clamped to 0–180°
+5. **Output** — Printed per frame (placeholder for future GPIO PWM)
+
+Example output:
+```
+SERVO → yaw=112.5, pitch=102.0
 ```
 --- 
 
