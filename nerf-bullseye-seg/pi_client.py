@@ -13,6 +13,8 @@ import cv2
 from collections import deque
 from picamera2 import Picamera2
 
+from servo_controller import ServoController
+
 # ============================================================
 # SETTINGS YOU NEED TO CHANGE
 # ============================================================
@@ -74,6 +76,11 @@ class PiTurretClient:
         self._fps_counter = 0
         self.fps = 0.0
 
+        self.servo_controller = ServoController(
+            frame_width=FRAME_WIDTH,
+            frame_height=FRAME_HEIGHT
+        )
+
     # ---------------------------
     # Camera setup (Picamera2)
     # ---------------------------
@@ -95,7 +102,7 @@ class PiTurretClient:
     # Motion detection
     # ---------------------------
     def detect_motion(self, frame):
-    """Returns True if significant motion detected (safe for gray or BGR)."""
+        """Returns True if significant motion detected (safe for gray or BGR)."""
         if frame is None:
             return False
     
@@ -195,7 +202,8 @@ class PiTurretClient:
             if smooth:
                 offset_x = smooth[0] - frame_center[0]
                 offset_y = smooth[1] - frame_center[1]
-                print(f"TARGET: {smooth}, offset: ({offset_x}, {offset_y})")
+                yaw, pitch = self.servo_controller.compute_angles(offset_x, offset_y)
+                self.servo_controller.send_to_servos(yaw, pitch)
             else:
                 print("Target found, but smoothing not ready yet")
         else:
